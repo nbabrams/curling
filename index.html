@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>CURLING</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            background: #04080f;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100dvh;
+            font-family: 'Press Start 2P', monospace;
+            color: #c8d8f0;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+        h1 {
+            font-size: clamp(0.75rem, 4vw, 1.3rem);
+            letter-spacing: 0.4em;
+            color: #aad4ff;
+            text-shadow: 0 0 16px #3388cc, 0 0 40px #1155aa;
+            margin: 10px 0 6px;
+        }
+
+        #scoreboard {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 8px;
+            font-size: clamp(0.35rem, 2vw, 0.45rem);
+        }
+
+        .team {
+            text-align: center;
+        }
+
+        .team-name {
+            color: #88aacc;
+            margin-bottom: 3px;
+        }
+
+        .team-score {
+            font-size: clamp(1.1rem, 6vw, 1.6rem);
+            text-shadow: 0 0 12px currentColor;
+        }
+
+        .team-red .team-score {
+            color: #ff6655;
+        }
+
+        .team-blue .team-score {
+            color: #55aaff;
+        }
+
+        #end-display {
+            color: #667788;
+            font-size: clamp(0.3rem, 1.8vw, 0.45rem);
+            text-align: center;
+            line-height: 1.8;
+        }
+
+        #canvas-wrap {
+            border: 2px solid #1a3050;
+            box-shadow: 0 0 50px #001030;
+            width: 100%;
+            max-width: 560px;
+            flex-shrink: 0;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        #ui-panel {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px 12px;
+            flex: 1;
+        }
+
+        #stones-left {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .stone-pip {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            border: 1px solid currentColor;
+            flex-shrink: 0;
+        }
+
+        .stone-pip.red {
+            color: #ff6655;
+            background: #ff665566;
+        }
+
+        .stone-pip.blue {
+            color: #55aaff;
+            background: #55aaff66;
+        }
+
+        .stone-pip.used {
+            opacity: 0.18;
+        }
+
+        .bar-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .bar-label-sm {
+            font-size: clamp(0.28rem, 1.5vw, 0.38rem);
+            color: #4a6680;
+            white-space: nowrap;
+            width: 38px;
+            flex-shrink: 0;
+            text-align: right;
+        }
+
+        .bar-wrap {
+            flex: 1;
+            height: 14px;
+            background: #060c14;
+            border: 1px solid #1a3050;
+            position: relative;
+            overflow: hidden;
+            border-radius: 2px;
+        }
+
+        #aim-center {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: #223344;
+            left: 50%;
+        }
+
+        #aim-indicator {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #88ffcc;
+            box-shadow: 0 0 8px #44ff99;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 1px;
+        }
+
+        #power-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, #1a44bb, #ff4422);
+            border-radius: 2px;
+        }
+
+        #message {
+            font-size: clamp(0.32rem, 1.8vw, 0.48rem);
+            color: #88ccff;
+            text-shadow: 0 0 8px #4499cc;
+            letter-spacing: 0.08em;
+            text-align: center;
+            min-height: 14px;
+        }
+
+        /* ── Round throw button ── */
+
+        #throw-btn {
+            width: clamp(72px, 18vw, 96px);
+            height: clamp(72px, 18vw, 96px);
+            border-radius: 50%;
+            border: 3px solid #1a4060;
+            background: radial-gradient(circle at 35% 35%, #1a3a5a, #060f1e);
+            box-shadow: 0 0 0 2px #0a1a2a, 0 0 20px #001535, inset 0 2px 4px rgba(255, 255, 255, 0.06);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            touch-action: none;
+            transition: border-color 0.15s, box-shadow 0.1s, transform 0.08s;
+        }
+
+        #throw-btn.phase-aim {
+            border-color: #44cc88;
+            box-shadow: 0 0 0 2px #0a1a2a, 0 0 22px #22884455, inset 0 2px 4px rgba(255, 255, 255, 0.06);
+        }
+
+        #throw-btn.phase-power {
+            border-color: #3388dd;
+            box-shadow: 0 0 0 2px #0a1a2a, 0 0 22px #1155cc55, inset 0 2px 4px rgba(255, 255, 255, 0.06);
+        }
+
+        #throw-btn.pressed {
+            transform: scale(0.91);
+            box-shadow: 0 0 0 2px #0a1a2a, 0 0 30px #2266ff88, inset 0 3px 10px rgba(0, 0, 0, 0.6);
+        }
+
+        #throw-btn.charging::before {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px solid #55aaff55;
+            animation: pulse-ring 0.7s ease-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        /* Inner stone graphic */
+        #btn-inner {
+            width: 54%;
+            height: 54%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 38% 35%, #2d5a88, #0d1f35);
+            border: 2px solid #2a5a99;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #btn-inner::after {
+            content: '';
+            width: 38%;
+            height: 38%;
+            border-radius: 50%;
+            background: #5599dd;
+        }
+
+        #btn-hint {
+            font-size: clamp(0.26rem, 1.4vw, 0.34rem);
+            color: #2a4055;
+            text-align: center;
+            letter-spacing: 0.04em;
+            line-height: 1.9;
+        }
+
+        /* Curl buttons */
+        .curl-btn {
+            width: clamp(56px, 14vw, 74px);
+            height: clamp(56px, 14vw, 74px);
+            border-radius: 50%;
+            border: 2px solid #1a3a55;
+            background: radial-gradient(circle at 38% 35%, #112233, #04080f);
+            box-shadow: 0 0 0 2px #04080f, 0 0 14px #00112244;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            touch-action: none;
+            transition: transform 0.07s, box-shadow 0.07s, border-color 0.1s;
+            flex-shrink: 0;
+        }
+
+        .curl-btn:active,
+        .curl-btn.flash {
+            transform: scale(0.88);
+            border-color: #55ddaa;
+            box-shadow: 0 0 0 2px #04080f, 0 0 18px #22aa6688;
+        }
+
+        .curl-btn.inactive {
+            opacity: 0.25;
+            pointer-events: none;
+        }
+
+        .curl-arrow {
+            font-size: clamp(1rem, 3.5vw, 1.4rem);
+            color: #44aa77;
+            text-shadow: 0 0 8px #22cc77;
+            line-height: 1;
+        }
+
+        .curl-label {
+            font-size: clamp(0.2rem, 1vw, 0.28rem);
+            color: #3a6655;
+            letter-spacing: 0.05em;
+        }
+
+        #throw-btn-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(12px, 4vw, 24px);
+            margin-top: auto;
+        }
+
+        #new-game-btn {
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(0.28rem, 1.4vw, 0.38rem);
+            background: #060c14;
+            color: #3a6688;
+            border: 1px solid #1a3a55;
+            padding: 7px 14px;
+            cursor: pointer;
+            letter-spacing: 0.1em;
+            border-radius: 2px;
+            margin-top: 2px;
+            touch-action: manipulation;
+        }
+
+        #new-game-btn:active {
+            background: #0d2035;
+            color: #66aacc;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>CURLING</h1>
+
+    <div id="scoreboard">
+        <div class="team team-red">
+            <div class="team-name">RED</div>
+            <div class="team-score" id="score-red">0</div>
+        </div>
+        <div id="end-display">END 1 / 8</div>
+        <div class="team team-blue">
+            <div class="team-name">BLUE</div>
+            <div class="team-score" id="score-blue">0</div>
+        </div>
+    </div>
+
+    <div id="canvas-wrap">
+        <canvas id="c" width="560" height="560"></canvas>
+    </div>
+
+    <div id="ui-panel">
+        <div id="stones-left"></div>
+
+        <div class="bar-row">
+            <div class="bar-label-sm">AIM</div>
+            <div class="bar-wrap">
+                <div id="aim-center"></div>
+                <div id="aim-indicator"></div>
+            </div>
+        </div>
+
+        <div class="bar-row">
+            <div class="bar-label-sm">PWR</div>
+            <div class="bar-wrap">
+                <div id="power-fill"></div>
+            </div>
+        </div>
+
+        <div id="message">TAP THE BUTTON TO START</div>
+
+        <div id="throw-btn-wrap">
+            <div id="curl-left" class="curl-btn inactive">
+                <div class="curl-arrow">↺</div>
+                <div class="curl-label">CURL L</div>
+            </div>
+
+            <div id="throw-btn">
+                <div id="btn-inner"></div>
+            </div>
+
+            <div id="curl-right" class="curl-btn inactive">
+                <div class="curl-arrow">↻</div>
+                <div class="curl-label">CURL R</div>
+            </div>
+        </div>
+        <div id="btn-hint">TAP TO LOCK AIM&nbsp;&nbsp;·&nbsp;&nbsp;HOLD &amp; RELEASE TO THROW<br>TAP ↺ ↻ WHILE SLIDING
+            TO CURL</div>
+
+        <button id="new-game-btn">NEW GAME</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const W = 560, H = 560;
+
+        const SHEET_LEFT = 40, SHEET_RIGHT = W - 40, SHEET_W = SHEET_RIGHT - SHEET_LEFT;
+        const HACK_Y = H - 40, HOUSE_CX = W / 2, HOUSE_CY = 80;
+        const R12 = 72, R8 = 52, R4 = 32, RBT = 10;
+        const STONE_R = 10, FRICTION = 0.988, MIN_SPEED = 0.3;
+
+        let state = {};
+
+        function resetEnd() {
+            Object.assign(state, {
+                phase: 'aim',
+                aimX: W / 2, aimDir: 1, aimLocked: false,
+                power: 0, powerDir: 1, btnDown: false,
+                stones: [], shotsThisEnd: 0,
+                currentTeam: 'red', scored: false,
+                activeStoneIdx: -1,   // index of the stone currently sliding
+            });
+            setCurlBtnsActive(false);
+            setMessage('TAP THE BUTTON TO LOCK AIM');
+            updateStonesLeft();
+            updateBtnClass();
+            document.getElementById('btn-hint').textContent = 'TAP TO LOCK AIM  ·  HOLD & RELEASE TO THROW\nTAP ↺ ↻ WHILE SLIDING TO CURL';
+        }
+
+        function newGame() {
+            state = {
+                phase: 'aim',
+                aimX: W / 2, aimDir: 1, aimSpeed: 2.2, aimLocked: false,
+                power: 0, powerDir: 1, powerSpeed: 0.55, btnDown: false,
+                stones: [], currentTeam: 'red', shotsThisEnd: 0,
+                end: 1, scores: { red: 0, blue: 0 }, scored: false,
+                activeStoneIdx: -1,
+            };
+            document.getElementById('score-red').textContent = '0';
+            document.getElementById('score-blue').textContent = '0';
+            document.getElementById('end-display').textContent = 'END 1 / 8';
+            resetEnd();
+        }
+
+        const setMessage = txt => document.getElementById('message').textContent = txt;
+
+        function updateStonesLeft() {
+            const el = document.getElementById('stones-left');
+            el.innerHTML = '';
+            for (let i = 0; i < 8; i++) {
+                const d = document.createElement('div');
+                d.className = 'stone-pip red' + (i < Math.ceil(state.shotsThisEnd / 2) ? ' used' : '');
+                el.appendChild(d);
+            }
+            for (let i = 0; i < 8; i++) {
+                const d = document.createElement('div');
+                d.className = 'stone-pip blue' + (i < Math.floor(state.shotsThisEnd / 2) ? ' used' : '');
+                el.appendChild(d);
+            }
+        }
+
+        function updateBtnClass() {
+            const btn = document.getElementById('throw-btn');
+            btn.className = state.phase === 'aim' ? 'phase-aim' : state.phase === 'power' ? 'phase-power' : '';
+        }
+
+        function updateAimBar() {
+            const pct = (state.aimX - SHEET_LEFT) / SHEET_W * 100;
+            document.getElementById('aim-indicator').style.left = `${pct}%`;
+        }
+        function updatePowerBar() {
+            document.getElementById('power-fill').style.width = `${state.power}%`;
+        }
+
+        function setCurlBtnsActive(active) {
+            ['curl-left', 'curl-right'].forEach(id => {
+                const el = document.getElementById(id);
+                if (active) el.classList.remove('inactive');
+                else el.classList.add('inactive');
+            });
+        }
+
+        // Curl impulse scales with current stone speed — fast stone curls well,
+        // slow/dying stone barely responds, matching real curling behaviour.
+        const CURL_BASE = 0.25;
+        const MAX_SPEED = 17; // approx top speed at full power
+
+        function applyCurl(dir) {
+            if (state.phase !== 'sliding' || state.activeStoneIdx < 0) return;
+            const s = state.stones[state.activeStoneIdx];
+            if (!s) return;
+            const speed = Math.hypot(s.vx, s.vy);
+            const speedFactor = Math.min(speed / MAX_SPEED, 1);
+            s.vx += dir * CURL_BASE * speedFactor;
+
+            // Flash the button briefly
+            const btnId = dir < 0 ? 'curl-left' : 'curl-right';
+            const btn = document.getElementById(btnId);
+            btn.classList.add('flash');
+            setTimeout(() => btn.classList.remove('flash'), 120);
+        }
+
+        // ── Drawing ──────────────────────────────
+        function drawSheet() {
+            const g = ctx.createLinearGradient(SHEET_LEFT, 0, SHEET_RIGHT, 0);
+            g.addColorStop(0, '#0d1f35'); g.addColorStop(0.5, '#102840'); g.addColorStop(1, '#0d1f35');
+            ctx.fillStyle = g;
+            ctx.fillRect(SHEET_LEFT, 0, SHEET_W, H);
+            ctx.strokeStyle = '#1a4060'; ctx.lineWidth = 1;
+            ctx.strokeRect(SHEET_LEFT, 0, SHEET_W, H);
+
+            ctx.beginPath(); ctx.strokeStyle = '#1a3a55'; ctx.lineWidth = 1;
+            ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+
+            ctx.beginPath(); ctx.strokeStyle = '#cc2211'; ctx.lineWidth = 2;
+            ctx.moveTo(SHEET_LEFT, H - 120); ctx.lineTo(SHEET_RIGHT, H - 120); ctx.stroke();
+
+            ctx.beginPath(); ctx.strokeStyle = '#cc221160'; ctx.lineWidth = 1;
+            ctx.moveTo(SHEET_LEFT, HOUSE_CY); ctx.lineTo(SHEET_RIGHT, HOUSE_CY); ctx.stroke();
+
+            [[R12, '#0a2a5a', '#1a4488'], [R8, '#1a3a5a', '#aabbcc'], [R4, '#3a0a0a', '#cc3322'], [RBT, '#f0f4ff', null]].forEach(([r, f, s]) => {
+                ctx.beginPath(); ctx.arc(HOUSE_CX, HOUSE_CY, r, 0, Math.PI * 2);
+                ctx.fillStyle = f; ctx.fill();
+                if (s) { ctx.strokeStyle = s; ctx.lineWidth = 2; ctx.stroke(); }
+            });
+
+            ctx.beginPath(); ctx.arc(W / 2, HACK_Y, 6, 0, Math.PI * 2);
+            ctx.strokeStyle = '#334455'; ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        function drawAimLine() {
+            if (state.phase !== 'aim' && state.phase !== 'power') return;
+            ctx.beginPath(); ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = state.aimLocked ? '#88ffcc44' : '#ffffff1a';
+            ctx.lineWidth = 1;
+            ctx.moveTo(W / 2, HACK_Y); ctx.lineTo(state.aimX, HOUSE_CY);
+            ctx.stroke(); ctx.setLineDash([]);
+        }
+
+        function drawStone(x, y, team, alpha = 1) {
+            ctx.save(); ctx.globalAlpha = alpha;
+            const color = team === 'red' ? '#cc3322' : '#2266cc';
+            const hi = team === 'red' ? '#ff6655' : '#55aaff';
+            ctx.beginPath(); ctx.arc(x, y, STONE_R, 0, Math.PI * 2);
+            ctx.fillStyle = color; ctx.fill();
+            ctx.strokeStyle = hi; ctx.lineWidth = 2; ctx.stroke();
+            ctx.beginPath(); ctx.arc(x, y, STONE_R * 0.5, 0, Math.PI * 2);
+            ctx.fillStyle = hi; ctx.fill();
+            ctx.beginPath(); ctx.arc(x - 3, y - 3, 3, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
+            ctx.restore();
+        }
+
+        // ── Scoring ───────────────────────────────
+        const distToHouse = s => Math.hypot(s.x - HOUSE_CX, s.y - HOUSE_CY);
+
+        function scoreEnd() {
+            const inHouse = state.stones.filter(s => distToHouse(s) < R12 + STONE_R);
+            if (!inHouse.length) { setMessage('NO SCORE THIS END'); return; }
+            inHouse.sort((a, b) => distToHouse(a) - distToHouse(b));
+            const winner = inHouse[0].team;
+            let pts = 0;
+            for (const s of inHouse) { if (s.team !== winner) break; pts++; }
+            state.scores[winner] += pts;
+            document.getElementById('score-red').textContent = state.scores.red;
+            document.getElementById('score-blue').textContent = state.scores.blue;
+            setMessage(`${winner.toUpperCase()} SCORES ${pts} POINT${pts !== 1 ? 'S' : ''}!`);
+        }
+
+        function endGame() {
+            const { red, blue } = state.scores;
+            setMessage(red > blue ? 'RED WINS!' : blue > red ? 'BLUE WINS!' : 'TIE GAME!');
+            state.phase = 'gameover';
+            updateBtnClass();
+        }
+
+        // ── Throw ─────────────────────────────────
+        function throwStone() {
+            const pct = state.power / 100;
+            const dx = state.aimX - W / 2, dy = HOUSE_CY - HACK_Y;
+            const len = Math.hypot(dx, dy);
+            const speed = 1 + pct * 16;  // 0% power = barely moves, 100% = full send
+            state.stones.push({ x: W / 2, y: HACK_Y, vx: (dx / len) * speed, vy: (dy / len) * speed, team: state.currentTeam });
+            state.activeStoneIdx = state.stones.length - 1;
+            state.shotsThisEnd++;
+            state.currentTeam = state.shotsThisEnd % 2 === 0 ? 'red' : 'blue';
+            state.phase = 'sliding';
+            state.power = 0;
+            updatePowerBar();
+            updateStonesLeft();
+            updateBtnClass();
+            setCurlBtnsActive(true);
+            setMessage('SLIDING — TAP ↺ ↻ TO CURL!');
+        }
+
+        // ── Button interaction ─────────────────────
+        function onBtnDown(e) {
+            e.preventDefault();
+            if (state.phase === 'gameover' || state.phase === 'sliding') return;
+            const btn = document.getElementById('throw-btn');
+
+            if (state.phase === 'aim') {
+                state.aimLocked = true;
+                state.phase = 'power';
+                state.btnDown = true;
+                btn.className = 'phase-power pressed charging';
+                setMessage('HOLD TO CHARGE — RELEASE TO THROW');
+            } else if (state.phase === 'power') {
+                state.btnDown = true;
+                btn.classList.add('pressed', 'charging');
+            }
+        }
+
+        function onBtnUp(e) {
+            e.preventDefault();
+            if (!state.btnDown || state.phase !== 'power') return;
+            state.btnDown = false;
+            document.getElementById('throw-btn').className = 'phase-power';
+            throwStone();
+        }
+
+        const throwBtn = document.getElementById('throw-btn');
+        throwBtn.addEventListener('touchstart', onBtnDown, { passive: false });
+        throwBtn.addEventListener('touchend', onBtnUp, { passive: false });
+        throwBtn.addEventListener('touchcancel', onBtnUp, { passive: false });
+        throwBtn.addEventListener('mousedown', onBtnDown);
+        window.addEventListener('mouseup', onBtnUp);
+
+        // Keyboard fallback
+        window.addEventListener('keydown', e => {
+            if (e.key === 'r' || e.key === 'R') { newGame(); return; }
+            if (e.code === 'Space') { e.preventDefault(); onBtnDown(e); }
+            if (e.code === 'KeyA' || e.code === 'ArrowLeft') applyCurl(-1);
+            if (e.code === 'KeyD' || e.code === 'ArrowRight') applyCurl(+1);
+        });
+        window.addEventListener('keyup', e => {
+            if (e.code === 'Space') { e.preventDefault(); onBtnUp(e); }
+        });
+
+        // Curl buttons
+        function bindCurlBtn(id, dir) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('touchstart', e => { e.preventDefault(); applyCurl(dir); }, { passive: false });
+            btn.addEventListener('mousedown', e => { e.preventDefault(); applyCurl(dir); });
+        }
+        bindCurlBtn('curl-left', -1);
+        bindCurlBtn('curl-right', +1);
+
+        document.getElementById('new-game-btn').addEventListener('click', newGame);
+        document.getElementById('new-game-btn').addEventListener('touchend', e => { e.preventDefault(); newGame(); });
+
+        // ── Game loop ─────────────────────────────
+        let lastTime = 0;
+        function loop(ts) {
+            const dt = Math.min((ts - lastTime) / 16, 3);
+            lastTime = ts;
+
+            ctx.clearRect(0, 0, W, H);
+            drawSheet();
+
+            if (state.phase === 'aim') {
+                if (!state.aimLocked) {
+                    state.aimX += state.aimDir * state.aimSpeed * dt;
+                    if (state.aimX > SHEET_RIGHT - 20) { state.aimX = SHEET_RIGHT - 20; state.aimDir = -1; }
+                    if (state.aimX < SHEET_LEFT + 20) { state.aimX = SHEET_LEFT + 20; state.aimDir = 1; }
+                    updateAimBar();
+                }
+                drawStone(state.aimX, HOUSE_CY, state.currentTeam, 0.22);
+                drawAimLine();
+            }
+
+            if (state.phase === 'power') {
+                if (state.btnDown) {
+                    state.power += state.powerDir * state.powerSpeed * dt;
+                    if (state.power >= 100) { state.power = 100; state.powerDir = -1; }
+                    if (state.power <= 0) { state.power = 0; state.powerDir = 1; }
+                }
+                updatePowerBar();
+                drawAimLine();
+            }
+
+            if (state.phase === 'sliding') {
+                let anyMoving = false;
+                for (const s of state.stones) {
+                    if (Math.abs(s.vx) > 0.01 || Math.abs(s.vy) > 0.01) {
+                        s.x += s.vx * dt; s.y += s.vy * dt;
+                        s.vx *= Math.pow(FRICTION, dt); s.vy *= Math.pow(FRICTION, dt);
+                        if (Math.hypot(s.vx, s.vy) < MIN_SPEED) { s.vx = 0; s.vy = 0; }
+                        else anyMoving = true;
+                        if (s.x < SHEET_LEFT + STONE_R) { s.x = SHEET_LEFT + STONE_R; s.vx = Math.abs(s.vx) * 0.3; }
+                        if (s.x > SHEET_RIGHT - STONE_R) { s.x = SHEET_RIGHT - STONE_R; s.vx = -Math.abs(s.vx) * 0.3; }
+                        if (s.y < -STONE_R * 2) { s.vx = 0; s.vy = 0; s.remove = true; }
+                    }
+                    for (const o of state.stones) {
+                        if (o === s || o.remove) continue;
+                        const dx = o.x - s.x, dy = o.y - s.y, dist = Math.hypot(dx, dy);
+                        if (dist < STONE_R * 2 && dist > 0) {
+                            const nx = dx / dist, ny = dy / dist, ov = STONE_R * 2 - dist;
+                            s.x -= nx * ov / 2; s.y -= ny * ov / 2; o.x += nx * ov / 2; o.y += ny * ov / 2;
+                            const dot = (s.vx - o.vx) * nx + (s.vy - o.vy) * ny;
+                            if (dot > 0) { s.vx -= dot * nx; s.vy -= dot * ny; o.vx += dot * nx; o.vy += dot * ny; anyMoving = true; }
+                        }
+                    }
+                }
+                state.stones = state.stones.filter(s => !s.remove);
+
+                if (!anyMoving) {
+                    setCurlBtnsActive(false);
+                    state.activeStoneIdx = -1;
+                    if (state.shotsThisEnd >= 16) {
+                        if (!state.scored) {
+                            state.scored = true;
+                            scoreEnd();
+                            setTimeout(() => {
+                                if (state.end >= 8) { endGame(); }
+                                else {
+                                    state.end++;
+                                    document.getElementById('end-display').textContent = `END ${state.end} / 8`;
+                                    resetEnd();
+                                }
+                            }, 2200);
+                        }
+                    } else {
+                        state.phase = 'aim';
+                        state.aimLocked = false;
+                        state.power = 0;
+                        state.powerDir = 1;
+                        updatePowerBar();
+                        updateBtnClass();
+                        setMessage('TAP THE BUTTON TO LOCK AIM');
+                    }
+                }
+            }
+
+            for (const s of state.stones) drawStone(s.x, s.y, s.team);
+            requestAnimationFrame(loop);
+        }
+
+        newGame();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+
+</html>
